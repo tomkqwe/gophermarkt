@@ -1,0 +1,57 @@
+// Package config loads application settings from flags and environment variables.
+package config
+
+import (
+	"flag"
+	"io"
+	"os"
+)
+
+const (
+	// DefaultRunAddress is used when neither -a nor RUN_ADDRESS is set.
+	DefaultRunAddress = "localhost:8080"
+
+	EnvRunAddress           = "RUN_ADDRESS"
+	EnvDatabaseURI          = "DATABASE_URI"
+	EnvAccrualSystemAddress = "ACCRUAL_SYSTEM_ADDRESS"
+)
+
+// Config contains runtime settings for the gophermart service.
+type Config struct {
+	RunAddress           string
+	DatabaseURI          string
+	AccrualSystemAddress string
+}
+
+// Load parses command-line flags and applies environment variable overrides.
+func Load(args []string) (Config, error) {
+	cfg := Config{
+		RunAddress: DefaultRunAddress,
+	}
+
+	fs := flag.NewFlagSet("gophermart", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.StringVar(&cfg.RunAddress, "a", cfg.RunAddress, "HTTP server run address")
+	fs.StringVar(&cfg.DatabaseURI, "d", cfg.DatabaseURI, "PostgreSQL connection URI")
+	fs.StringVar(&cfg.AccrualSystemAddress, "r", cfg.AccrualSystemAddress, "accrual system address")
+
+	if err := fs.Parse(args); err != nil {
+		return Config{}, err
+	}
+
+	applyEnvOverrides(&cfg)
+
+	return cfg, nil
+}
+
+func applyEnvOverrides(cfg *Config) {
+	if value, ok := os.LookupEnv(EnvRunAddress); ok {
+		cfg.RunAddress = value
+	}
+	if value, ok := os.LookupEnv(EnvDatabaseURI); ok {
+		cfg.DatabaseURI = value
+	}
+	if value, ok := os.LookupEnv(EnvAccrualSystemAddress); ok {
+		cfg.AccrualSystemAddress = value
+	}
+}
