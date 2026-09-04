@@ -11,8 +11,11 @@ const (
 	// DefaultRunAddress is used when neither -a nor RUN_ADDRESS is set.
 	DefaultRunAddress = "localhost:8080"
 
-	EnvRunAddress           = "RUN_ADDRESS"
-	EnvDatabaseURI          = "DATABASE_URI"
+	// EnvRunAddress is the environment variable for the HTTP server address.
+	EnvRunAddress = "RUN_ADDRESS"
+	// EnvDatabaseURI is the environment variable for the PostgreSQL connection URI.
+	EnvDatabaseURI = "DATABASE_URI"
+	// EnvAccrualSystemAddress is the environment variable for the accrual service address.
 	EnvAccrualSystemAddress = "ACCRUAL_SYSTEM_ADDRESS"
 )
 

@@ -6,10 +6,14 @@ import "time"
 type OrderStatus string
 
 const (
-	OrderStatusNew        OrderStatus = "NEW"
+	// OrderStatusNew means the order has been uploaded but not processed yet.
+	OrderStatusNew OrderStatus = "NEW"
+	// OrderStatusProcessing means the order is being checked by the accrual system.
 	OrderStatusProcessing OrderStatus = "PROCESSING"
-	OrderStatusInvalid    OrderStatus = "INVALID"
-	OrderStatusProcessed  OrderStatus = "PROCESSED"
+	// OrderStatusInvalid means the accrual system rejected the order permanently.
+	OrderStatusInvalid OrderStatus = "INVALID"
+	// OrderStatusProcessed means the accrual system finished the calculation.
+	OrderStatusProcessed OrderStatus = "PROCESSED"
 )
 
 // Order belongs to a user and stores loyalty accrual calculation state.

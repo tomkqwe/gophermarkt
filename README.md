@@ -1,25 +1,68 @@
-# go-musthave-diploma-tpl
+# Gophermart
 
-Шаблон репозитория для индивидуального дипломного проекта курса «Go-разработчик»
+Накопительная система лояльности «Гофермарт» для выпускного проекта курса Go-разработчик.
 
-# Начало работы
+## Возможности
 
-1. Склонируйте репозиторий в любую подходящую директорию на вашем компьютере.
-2. В корне репозитория выполните команду `go mod init <name>` (где `<name>` — адрес вашего репозитория на GitHub без
-   префикса `https://`) для создания модуля
+- регистрация и аутентификация пользователей;
+- загрузка номеров заказов с проверкой по алгоритму Луна;
+- хранение заказов пользователя и статусов обработки;
+- фоновый опрос внешней системы начислений;
+- учет баланса, списаний и истории списаний;
+- PostgreSQL-хранилище;
+- gzip-сжатие HTTP-запросов и ответов.
 
-# Обновление шаблона
+## Конфигурация
 
-Чтобы иметь возможность получать обновления автотестов и других частей шаблона, выполните команду:
+Сервис читает настройки из флагов и переменных окружения. Переменные окружения имеют приоритет над флагами.
 
+| Назначение | Флаг | Переменная окружения |
+| --- | --- | --- |
+| Адрес запуска HTTP-сервера | `-a` | `RUN_ADDRESS` |
+| PostgreSQL DSN | `-d` | `DATABASE_URI` |
+| Адрес accrual-сервиса | `-r` | `ACCRUAL_SYSTEM_ADDRESS` |
+
+`DATABASE_URI` обязателен. Если `ACCRUAL_SYSTEM_ADDRESS` пустой, сервис запускается без фонового опроса начислений.
+
+## Запуск
+
+```bash
+go run ./cmd/gophermart \
+  -a localhost:8080 \
+  -d postgres://user:password@localhost:5432/gophermart?sslmode=disable \
+  -r http://localhost:8081
 ```
-git remote add -m master template https://github.com/yandex-praktikum/go-musthave-diploma-tpl.git
+
+Схема базы применяется автоматически при старте приложения.
+
+## API
+
+Сервис предоставляет ручки:
+
+- `POST /api/user/register`
+- `POST /api/user/login`
+- `POST /api/user/orders`
+- `GET /api/user/orders`
+- `GET /api/user/balance`
+- `POST /api/user/balance/withdraw`
+- `GET /api/user/withdrawals`
+
+Подробная спецификация находится в [SPECIFICATION.md](SPECIFICATION.md).
+
+## Проверки
+
+```bash
+go test ./...
+go test ./... -coverprofile=coverage.out
+go tool cover -func=coverage.out
+golangci-lint run
 ```
 
-Для обновления кода автотестов выполните команду:
+Интеграционные тесты запускаются только при явно заданной тестовой PostgreSQL DSN:
 
-```
-git fetch template && git checkout template/master .github
+```bash
+GOPHERMART_INTEGRATION_DATABASE_URI=postgres://user:password@localhost:5432/gophermart_test?sslmode=disable \
+  go test ./internal/integration
 ```
 
-Затем добавьте полученные изменения в свой репозиторий.
+Тесты создают временную схему в указанной базе и удаляют ее после выполнения.
