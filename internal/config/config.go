@@ -2,14 +2,19 @@
 package config
 
 import (
+	"errors"
 	"flag"
 	"io"
 	"os"
+	"strings"
 )
 
 const (
 	// DefaultRunAddress is used when neither -a nor RUN_ADDRESS is set.
 	DefaultRunAddress = "localhost:8080"
+
+	// EnvTokenSecret is the environment variable for the token signing secret.
+	EnvTokenSecret = "TOKEN_SECRET"
 
 	// EnvRunAddress is the environment variable for the HTTP server address.
 	EnvRunAddress = "RUN_ADDRESS"
@@ -21,6 +26,7 @@ const (
 
 // Config contains runtime settings for the gophermart service.
 type Config struct {
+	TokenSecret          string
 	RunAddress           string
 	DatabaseURI          string
 	AccrualSystemAddress string
@@ -43,11 +49,15 @@ func Load(args []string) (Config, error) {
 	}
 
 	applyEnvOverrides(&cfg)
+	if strings.TrimSpace(cfg.TokenSecret) == "" {
+		return Config{}, errors.New("TOKEN_SECRET is required")
+	}
 
 	return cfg, nil
 }
 
 func applyEnvOverrides(cfg *Config) {
+	cfg.TokenSecret = os.Getenv(EnvTokenSecret)
 	if value, ok := os.LookupEnv(EnvRunAddress); ok {
 		cfg.RunAddress = value
 	}

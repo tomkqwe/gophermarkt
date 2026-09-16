@@ -3,7 +3,10 @@ package service
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
+
+	"golang.org/x/crypto/bcrypt"
 	"time"
 
 	"github.com/tomkqwe/gophermarkt/internal/model"
@@ -42,6 +45,7 @@ func TestAuthServiceRegisterErrors(t *testing.T) {
 		repoErr error
 		wantErr error
 	}{
+		{name: "long password", login: "user", pass: strings.Repeat("я", 37), wantErr: ErrInvalidInput},
 		{name: "empty login", login: "", pass: "password", wantErr: ErrInvalidInput},
 		{name: "empty password", login: "user", pass: " ", wantErr: ErrInvalidInput},
 		{name: "duplicate login", login: "user", pass: "password", repoErr: repository.ErrUserExists, wantErr: ErrLoginTaken},
@@ -161,4 +165,50 @@ func (f *fakeUserRepository) UserByLogin(_ context.Context, _ string) (model.Use
 		return model.User{}, f.findErr
 	}
 	return f.foundUser, nil
+}
+
+func TestPasswordHashBcrypt(t *testing.T) {
+	password := strings.Repeat("a", maxPasswordBytes)
+	first, err := hashPassword(password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := hashPassword(password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(first) == string(second) {
+		t.Fatal("identical salted hashes")
+	}
+	cost, err := bcrypt.Cost(first)
+	if err != nil || cost != bcrypt.DefaultCost {
+		t.Fatalf("bcrypt cost = %d, %v", cost, err)
+	}
+	if !verifyPassword(first, password) {
+		t.Fatal("correct password rejected")
+	}
+	for _, wrong := range []string{"wrong", password + "suffix"} {
+		if verifyPassword(first, wrong) {
+			t.Fatal("incorrect password accepted")
+		}
+	}
+	if _, err := hashPassword(password + "a"); err == nil {
+		t.Fatal("oversized password accepted")
+	}
+}
+
+func TestTokenManagerEmptySecret(t *testing.T) {
+	for _, secret := range []string{"", " \t"} {
+		tokens := NewTokenManager(secret, time.Hour)
+		if token, err := tokens.Issue(1); err == nil || token != "" {
+			t.Fatal("issued token with empty secret")
+		}
+		valid, err := NewTokenManager("secret", time.Hour).Issue(1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tokens.Verify(valid); err == nil {
+			t.Fatal("accepted token with empty secret")
+		}
+	}
 }

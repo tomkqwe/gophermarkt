@@ -39,7 +39,7 @@ func main() {
 		}
 	}()
 
-	tokens := service.NewTokenManager("", 24*time.Hour)
+	tokens := service.NewTokenManager(cfg.TokenSecret, 24*time.Hour)
 	authService := service.NewAuthService(store, tokens)
 	orderService := service.NewOrderService(store)
 	walletService := service.NewWalletService(store)

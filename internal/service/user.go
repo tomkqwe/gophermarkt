@@ -34,6 +34,10 @@ func (s *AuthService) Register(ctx context.Context, login string, password strin
 		return "", ErrInvalidInput
 	}
 
+	if len(password) > maxPasswordBytes {
+		return "", ErrInvalidInput
+	}
+
 	passwordHash, err := hashPassword(password)
 	if err != nil {
 		return "", err

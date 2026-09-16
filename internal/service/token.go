@@ -12,9 +12,10 @@ import (
 	"time"
 )
 
-const defaultTokenSecret = "gophermart-local-development-secret"
-
-var errInvalidToken = errors.New("invalid token")
+var (
+	errInvalidToken   = errors.New("invalid token")
+	errRequiredSecret = errors.New("token secret is required")
+)
 
 // TokenManager issues and verifies signed authentication tokens.
 type TokenManager struct {
@@ -25,9 +26,6 @@ type TokenManager struct {
 
 // NewTokenManager creates a token manager with the provided secret and TTL.
 func NewTokenManager(secret string, ttl time.Duration) *TokenManager {
-	if secret == "" {
-		secret = defaultTokenSecret
-	}
 	if ttl <= 0 {
 		ttl = 24 * time.Hour
 	}
@@ -41,6 +39,9 @@ func NewTokenManager(secret string, ttl time.Duration) *TokenManager {
 
 // Issue creates a signed token for a user.
 func (m *TokenManager) Issue(userID int64) (string, error) {
+	if strings.TrimSpace(string(m.secret)) == "" {
+		return "", errRequiredSecret
+	}
 	payload := tokenPayload{
 		UserID: userID,
 		Exp:    m.now().Add(m.ttl).Unix(),
@@ -57,6 +58,9 @@ func (m *TokenManager) Issue(userID int64) (string, error) {
 
 // Verify returns the user ID stored in a valid token.
 func (m *TokenManager) Verify(token string) (int64, error) {
+	if strings.TrimSpace(string(m.secret)) == "" {
+		return 0, errInvalidToken
+	}
 	token = strings.TrimSpace(token)
 	parts := strings.Split(token, ".")
 	if len(parts) != 2 {

@@ -84,6 +84,7 @@ func TestLoadUnknownFlag(t *testing.T) {
 func clearConfigEnv(t *testing.T) {
 	t.Helper()
 
+	t.Setenv(EnvTokenSecret, "test-secret")
 	unsetEnv(t, EnvRunAddress)
 	unsetEnv(t, EnvDatabaseURI)
 	unsetEnv(t, EnvAccrualSystemAddress)
@@ -107,6 +108,32 @@ func unsetEnv(t *testing.T, key string) {
 
 		if err := os.Setenv(key, value); err != nil {
 			t.Fatalf("restore %s: %v", key, err)
+		}
+	})
+}
+
+func TestLoadTokenSecret(t *testing.T) {
+	for _, secret := range []string{"", " \t\n", "explicit-secret"} {
+		t.Run(secret, func(t *testing.T) {
+			clearConfigEnv(t)
+			t.Setenv(EnvTokenSecret, secret)
+			cfg, err := Load(nil)
+			if secret != "explicit-secret" {
+				if err == nil {
+					t.Fatal("Load accepted an empty secret")
+				}
+				return
+			}
+			if err != nil || cfg.TokenSecret != secret {
+				t.Fatalf("Load = %v, %v", cfg, err)
+			}
+		})
+	}
+	t.Run("unset", func(t *testing.T) {
+		clearConfigEnv(t)
+		unsetEnv(t, EnvTokenSecret)
+		if _, err := Load(nil); err == nil {
+			t.Fatal("Load accepted missing secret")
 		}
 	})
 }
